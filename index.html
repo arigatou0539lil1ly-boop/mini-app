@@ -105,7 +105,7 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
     <select id="hsel" aria-label="単ホール選択" title="単ホール選択"></select>
     <button id="rbtn" title="18H通しラウンド">🏆 18H</button>
     <button id="rkbtn" title="ランキングを見る">📊 記録</button>
-    <button id="pbtn" title="選手・ボール選択">🧑 選手</button>
+    <button id="homeBtn" title="ホーム（選択画面）に戻る">🏠 ホーム</button>
     <button id="cbtn" title="コース・選手・ボール・遊び方">⚙️ 設定</button>
     <button id="vbtn" title="俯瞰カメラ (M)">🔭 俯瞰</button>
     <button id="sbtn" title="効果音">🔊 音</button>
@@ -159,7 +159,7 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
 
 <div class="modal" id="setupModal" hidden>
   <div class="mbox">
-    <h2>⛳ 選手・ボールを選んでスタート</h2>
+    <h2><span>⛳ 選手・ボールを選んでスタート</span><button id="setupClose" style="padding:4px 9px" title="戻る">✕</button></h2>
     <div class="lab" style="margin-bottom:4px">プレー方式</div>
     <div class="scrollrow" id="setupMode" style="margin-bottom:8px"></div>
     <div id="setupHoleRow" style="margin-bottom:10px"><label for="setupHoleSel" class="lab" style="margin-right:6px">ホール</label><select id="setupHoleSel" style="max-width:none;width:calc(100% - 4.2em);padding:5px 8px"></select></div>
@@ -176,7 +176,7 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
     <h2 id="scTitle">🏆 ラウンド結果</h2>
     <div class="namerow"><label for="pname" style="font-size:.82rem">名前</label><input id="pname" type="text" maxlength="12" placeholder="あなたの名前"><button id="saveRk">記録保存</button></div>
     <table><thead><tr><th>ホール</th><th>パー</th><th>打数</th><th>スコア</th></tr></thead><tbody id="scBody"></tbody></table>
-    <div style="display:flex;gap:8px"><button class="go" id="scClose" style="flex:1">もう一度遊ぶ</button><button id="scPractice">単ホール練習</button><button id="scRankBtn">📊 ランキング</button></div>
+    <div style="display:flex;gap:8px"><button class="go" id="scClose" style="flex:1">もう一度遊ぶ</button><button id="scHome">🏠 ホーム</button><button id="scRankBtn">📊 ランキング</button></div>
   </div>
 </div>
 
@@ -708,7 +708,6 @@ function ui(){
   $('spv').textContent=s.spin;$('wm').textContent=wm;
   $('cn').textContent=(roundTarget?`[${roundTarget}H] `:'')+C.n+' / パー'+PAR;
   $('pbHud').textContent=players[curP].n+' / '+balls[s.ball].n+'球';
-  $('pbtn').disabled=!canChgPl;
   const bv=bestScores[cur];
   if(bv!==undefined){$('best').hidden=false;$('bv').textContent=bv+'打'}else{$('best').hidden=true}
 }
@@ -1097,7 +1096,7 @@ $('saveRk').onclick=()=>{
 };
 $('scRankBtn').onclick=()=>{$('scModal').hidden=true;renderRank();$('rkModal').hidden=false};
 $('scClose').onclick=()=>{$('scModal').hidden=true;roundScores=[];build(0);init()};
-$('scPractice').onclick=()=>{$('scModal').hidden=true;roundTarget=0;roundScores=[];build(0);init()};
+$('scHome').onclick=()=>{$('scModal').hidden=true;openHome()};
 $('rkbtn').onclick=()=>{renderRank();$('rkModal').hidden=false;$('rkbtn').blur()};
 function renderSetup(){
   const sm=$('setupMode');sm.innerHTML='';
@@ -1122,16 +1121,13 @@ function renderSetup(){
   });
 }
 $('setupHoleSel').onchange=e=>{setupHole=+e.target.value};
-$('pbtn').onclick=()=>{setupMode=roundTarget;setupHole=cur;renderSetup();$('setupModal').hidden=false;$('pbtn').blur()};
+function openHome(){setupMode=roundTarget;setupHole=cur;renderSetup();$('setupClose').hidden=(s&&s.n===0&&s.ph==='aim'&&!roundTarget&&cur===0);$('setupModal').hidden=false}
+$('homeBtn').onclick=()=>{openHome();$('homeBtn').blur()};
+$('setupClose').onclick=()=>{$('setupModal').hidden=true};
 $('startPlayBtn').onclick=()=>{
   $('setupModal').hidden=true;
-  if(setupMode===0){
-    roundTarget=0;roundScores=[];
-    if(setupHole!==cur){build(setupHole);init()}
-    else{s.ball=curB;ui();showHoleBanner()}
-  }else if(setupMode!==roundTarget){
-    startRound(setupMode);
-  }else{s.ball=curB;ui();showHoleBanner()}
+  if(setupMode===0){roundTarget=0;roundScores=[];build(setupHole);init()}
+  else{startRound(setupMode)}
 };
 $('rkClose').onclick=()=>{$('rkModal').hidden=true};
 $('rkClear').onclick=()=>{rankings=[];try{localStorage.removeItem('golf3d_rank_v1')}catch(_){}renderRank()};
@@ -1148,11 +1144,11 @@ addEventListener('keydown',e=>{
   if(e.key=='ArrowLeft'){e.preventDefault();adj(-1.2*R2)}
   if(e.key=='ArrowRight'){e.preventDefault();adj(1.2*R2)}
   if((e.key=='q'||e.key=='e')&&s.ph=='aim'){s.spin=Math.max(-3,Math.min(3,s.spin+(e.key=='e'?1:-1)));$('sp').value=s.spin;$('spv').textContent=s.spin}
-  if(e.key=='Escape'){if(!$('setupModal').hidden){$('startPlayBtn').click();return}if(!$('rkModal').hidden){$('rkModal').hidden=true;return}if(!$('cfgPanel').hidden){$('cfgPanel').hidden=true;$('cbtn').classList.remove('on');return}}
+  if(e.key=='Escape'){if(!$('setupModal').hidden){$('setupModal').hidden=true;return}if(!$('rkModal').hidden){$('rkModal').hidden=true;return}if(!$('cfgPanel').hidden){$('cfgPanel').hidden=true;$('cbtn').classList.remove('on');return}}
   if(e.key=='m'||e.key=='M'){$('vbtn').click()}
   const n=+e.key;if(n>=1&&n<=clubs.length&&s.ph=='aim'){s.club=n-1;const h=clubHint();if(h)s.msg=h;ui()}
 });
-window.onload=()=>{build(0);buildPlayer(0);init(true);cam.position.set(0,6,14);look.set(0,2,-28);renderSetup();$('setupModal').hidden=false;requestAnimationFrame(loop)};
+window.onload=()=>{build(0);buildPlayer(0);init(true);cam.position.set(0,6,14);look.set(0,2,-28);openHome();requestAnimationFrame(loop)};
 </script>
 </body>
 </html>
