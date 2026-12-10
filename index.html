@@ -8,8 +8,8 @@
 :root{--bg:#eef3ea;--fg:#1c2a1f;--card:#fff;--line:#c9d6c5;--acc:#2f7d3a;--accfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111a13;--fg:#e4eee4;--card:#1b261d;--line:#33443a;--acc:#6cc276;--accfg:#08200c}}
 :root[data-theme="dark"]{--bg:#111a13;--fg:#e4eee4;--card:#1b261d;--line:#33443a;--acc:#6cc276;--accfg:#08200c}
-html{scroll-padding-top:env(safe-area-inset-top,0px);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior-y:contain}
+html{scroll-padding-top:env(safe-area-inset-top,0px);touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overscroll-behavior-y:contain;overflow-x:hidden;max-width:100vw}
 .w{max-width:900px;margin:0 auto;padding:12px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px;flex-wrap:wrap}
 h1{font-size:1.15rem;margin:0}
@@ -44,8 +44,10 @@ button.spbtn{background:linear-gradient(135deg,#ffb300,#f57c00);color:#111;borde
 button.spbtn.on{outline:2px solid #ffe082;box-shadow:0 0 10px rgba(255,179,0,.6)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.actrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.actrow .go{flex:1;min-width:8.5em}
+.actrow{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin-bottom:10px}
+.actrow .go{flex:1;min-width:0;white-space:nowrap}
+.actrow .spbtn{flex-shrink:0;white-space:nowrap}
+.actrow #al,.actrow #ar{flex-shrink:0;white-space:nowrap}
 .scrollrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .help{font-size:.82rem;opacity:.8;line-height:1.55}
 @media (max-width:640px){
@@ -59,7 +61,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
   .scrollrow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0;flex:1}
   .scrollrow::-webkit-scrollbar{display:none}
   .scrollrow button{flex-shrink:0}
-  .pinfo{display:none}
+  .pinfo{font-size:.75rem;padding:4px 8px;margin:-2px 0 6px 0;display:block}
   #gauge{padding:7px 10px;bottom:8px;font-size:.82rem}
   .bar{margin:6px 0 2px 50px;height:20px}
   .miss{left:-50px;width:50px;font-size:.66rem}
@@ -116,7 +118,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
   <button id="ar" aria-label="右へ狙う">右 ▶</button>
 </div>
 <div class="row"><span class="lab">クラブ</span><span class="scrollrow" id="cl"></span></div>
-<div class="row"><span class="lab">選手</span><span class="scrollrow" id="pl"></span><span class="pinfo" id="pinfo"></span></div>
+<div class="row"><span class="lab">選手</span><span class="scrollrow" id="pl"></span></div>
+<div class="pinfo" id="pinfo" style="margin:-2px 0 8px 0"></div>
 <div class="row"><span class="lab">コース</span><span class="scrollrow" id="co"></span></div>
 <div class="row"><span class="lab">ボール</span><span class="scrollrow" id="bl"></span></div>
 <div class="row"><span class="lab">弾道</span><span class="scrollrow" id="tj"></span></div>
@@ -129,9 +132,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <script>
 const $=id=>document.getElementById(id),R2=Math.PI/180,G=10.7;
 const players=[
-  {n:'🦁 ライオン',pow:1.08,just:.045,spin:.9,err:1.0,rough:.93,bunk:.7,spName:'百獣フルパワー(+15%)',skill:'パワー★5 / 精密★2 / 小技★2｜スキル: ラフ軽減＆フルパワー(+15%)'},
-  {n:'🐰 うさぎ',pow:1.0,just:.055,spin:1.35,err:.9,rough:.87,bunk:.86,spName:'スーパースピン',skill:'パワー★3 / 精密★3 / 小技★5｜スキル: バンカー得意＆超スピン'},
-  {n:'🐭 ネズミ',pow:.95,just:.085,spin:1.05,err:.55,rough:.85,bunk:.75,spName:'オートジャスト',skill:'パワー★2 / 精密★5 / 小技★4｜スキル: 広いジャスト＆オートジャスト'}
+  {n:'🦁 ライオン',pow:1.08,just:.045,spin:.9,err:1.0,rough:.93,bunk:.7,spName:'パワー+15%',skill:'パワー★5 / 精密★2 / 小技★2｜スキル: ラフ軽減＆フルパワー(+15%)'},
+  {n:'🐰 うさぎ',pow:1.0,just:.055,spin:1.35,err:.9,rough:.87,bunk:.86,spName:'超スピン',skill:'パワー★3 / 精密★3 / 小技★5｜スキル: バンカー得意＆超スピン'},
+  {n:'🐭 ネズミ',pow:.95,just:.085,spin:1.05,err:.55,rough:.85,bunk:.75,spName:'自動ジャスト',skill:'パワー★2 / 精密★5 / 小技★4｜スキル: 広いジャスト＆オートジャスト'}
 ];
 const clubs=[{n:'ドライバー',R:250,a:13},{n:'5番アイアン',R:180,a:22},{n:'9番アイアン',R:125,a:38},{n:'ウェッジ',R:85,a:52},{n:'パター',R:40,a:0}];
 const balls=[{n:'ディスタンス',d:1.06,c:.7,r:1.15},{n:'ツアー',d:1,c:1,r:1},{n:'スピン',d:.96,c:1.5,r:.6}];
@@ -369,7 +372,7 @@ function buildPlayer(idx){
   scene.add(golfer);
 }
 
-let cg,fg,flagGeo,teePeg,slopeDots=[];
+let cg,fg,pinFlagGrp,flagGeo,teePeg,slopeDots=[];
 function build(i){
   cur=i;C=COURSES[i];
   if(cg){
@@ -457,14 +460,16 @@ function build(i){
     });
   }
 
+  pinFlagGrp=new THREE.Group();
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,8.2,8),new THREE.MeshPhongMaterial({color:0xf5f5f5,shininess:60}));
-  pole.position.set(PIN.x,4.1,PIN.z);pole.castShadow=true;cg.add(pole);
+  pole.position.set(PIN.x,4.1,PIN.z);pole.castShadow=true;pinFlagGrp.add(pole);
   const finial=new THREE.Mesh(new THREE.SphereGeometry(.18,8,8),M(0xffca28));
-  finial.position.set(PIN.x,8.25,PIN.z);cg.add(finial);
+  finial.position.set(PIN.x,8.25,PIN.z);pinFlagGrp.add(finial);
   fg=new THREE.Group();
   flagGeo=new THREE.PlaneGeometry(2.5,1.3,8,2);
   const fl=new THREE.Mesh(flagGeo,new THREE.MeshLambertMaterial({color:0xe53935,side:THREE.DoubleSide}));
-  fl.position.x=1.25;fl.castShadow=true;fg.add(fl);fg.position.set(PIN.x,7.5,PIN.z);cg.add(fg);
+  fl.position.x=1.25;fl.castShadow=true;fg.add(fl);fg.position.set(PIN.x,7.5,PIN.z);pinFlagGrp.add(fg);
+  cg.add(pinFlagGrp);
   const rim=new THREE.Mesh(new THREE.RingGeometry(.5,.62,24),M(0xffffff));
   rim.rotation.x=-Math.PI/2;rim.position.set(PIN.x,.048,PIN.z);cg.add(rim);
   const hole=new THREE.Mesh(new THREE.CircleGeometry(.5,24),new THREE.MeshBasicMaterial({color:0x0b0e0b}));
@@ -526,7 +531,8 @@ function auto(){
   s.club=0;for(const i of [3,2,1])if(clubs[i].R>=d){s.club=i;break}
 }
 function ui(){
-  const mk=(id,arr,k,pre)=>{$(id).innerHTML='';arr.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(pre?(i+1)+' ':'')+(c.n);if((k=='co'?cur:k=='pl'?curP:s[k])==i)b.className='on';b.onclick=()=>{if(k=='co'){roundMode=false;$('rbtn').classList.remove('on');build(i);init()}else if(k=='pl'&&s.ph=='aim'){curP=i;buildPlayer(i);ui()}else if(k!='pl'&&k!='co'&&s.ph=='aim'){s[k]=i;ui()}b.blur()};$(id).appendChild(b)})};
+  const canChgPl=s.n===0&&s.ph=='aim'&&(!roundMode||cur===0);
+  const mk=(id,arr,k,pre)=>{$(id).innerHTML='';arr.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(pre?(i+1)+' ':'')+(c.n);if((k=='co'?cur:k=='pl'?curP:s[k])==i)b.className='on';if(k=='pl')b.disabled=!canChgPl;b.onclick=()=>{if(k=='co'){roundMode=false;$('rbtn').classList.remove('on');build(i);init()}else if(k=='pl'&&canChgPl){curP=i;buildPlayer(i);ui()}else if(k!='pl'&&k!='co'&&s.ph=='aim'){s[k]=i;ui()}b.blur()};$(id).appendChild(b)})};
   mk('pl',players,'pl');mk('co',COURSES,'co');mk('cl',clubs,'club',1);mk('bl',balls,'ball');mk('tj',trajs,'traj');
   $('pinfo').textContent=players[curP].skill;
   $('just').style.width=(players[curP].just*100)+'%';
@@ -811,6 +817,7 @@ function frame(dt){
   const b=s.b,al=s.aim,d={x:Math.sin(al),z:-Math.cos(al)},right={x:Math.cos(al),z:Math.sin(al)},F=s.ph=='fly';
   const onTee=s.n===0&&b.x===0&&b.z===0&&!F;
   if(teePeg)teePeg.visible=onTee;
+  if(pinFlagGrp)pinFlagGrp.visible=(clubs[s.club].a!==0);
   ball.position.set(b.x,b.y+(onTee?.95:.7),b.z);
   shadow.position.set(b.x,.07,b.z);shadow.scale.setScalar(Math.max(.4,1-b.y/40));
 
@@ -904,7 +911,7 @@ cv.addEventListener('pointermove',e=>{
   if(dragX===null||s.ph!='aim')return;
   const dx=e.clientX-dragX;
   if(Math.abs(dx)>4)dragMoved=true;
-  if(dragMoved){s.aim+=dx*.0045;dragX=e.clientX}
+  if(dragMoved){s.aim+=dx*(clubs[s.club].a===0?.0022:.0045);dragX=e.clientX}
 });
 cv.addEventListener('pointerup',e=>{
   if(dragX!==null){if(!dragMoved&&s.ph=='aim')press();dragX=null;dragMoved=false}
