@@ -23,6 +23,7 @@ canvas#c{width:100%;display:block;touch-action:none;cursor:pointer}
 #mm{position:absolute;top:8px;right:8px;width:90px;height:126px;border-radius:9px;border:1px solid rgba(255,255,255,.5);background:rgba(16,42,20,.72);backdrop-filter:blur(4px);pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 @media (max-width:520px){#mm{width:70px;height:98px}.hud{right:82px;font-size:.72rem}}
 #ovLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+#pullCv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .ovlbl{position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;font-size:.72rem;font-weight:800;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85);box-shadow:0 2px 6px rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.5)}
 .ovlbl.cup{background:rgba(211,47,47,.92)}
 .ovlbl.bunk{background:rgba(176,126,28,.92)}
@@ -115,6 +116,7 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
   <canvas id="c"></canvas>
   <canvas id="mm" width="96" height="132"></canvas>
   <div id="ovLabels" hidden></div>
+  <canvas id="pullCv"></canvas>
   <div id="holeBanner"></div>
   <div id="pop"></div>
   <div class="hud">
@@ -149,17 +151,20 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
 <div class="row" id="blRow"><span class="lab">ボール</span><span class="scrollrow" id="bl"></span></div>
 
 <div class="cfgpanel" id="cfgPanel" hidden>
+  <div class="row"><span class="lab">操作</span><span class="scrollrow" id="swingModeCfg"><button data-mode="gauge">🎯 3回押しゲージ</button><button data-mode="pull">🏹 ひっぱりショット</button></span></div>
   <div class="row"><span class="lab">ラウンド</span><span class="scrollrow"><button id="r3btn">🏆 3H通し</button><button id="r18btn">🏆 18H通し</button><button id="r1btn">単ホール練習</button></span></div>
   <div class="row"><span class="lab">選手</span><span class="scrollrow" id="pl"></span></div>
   <div class="pinfo" id="pinfo"></div>
   <div style="margin-top:8px"><div class="lab" style="margin-bottom:4px">コース選択 (全18ホール / Par 70)</div><div class="cgrid" id="co"></div></div>
-  <p class="help">画面タップ（ゲージ上も可）・「ショット」ボタン・スペースキーを3回押します（狙い時は画面左右スワイプで向き調整）。<br>グリーン上の矢印が傾斜の下り方向、シアン線がピン距離の曲がり目安です。キー: ←→狙い / Q・E曲げ / 1〜7クラブ / M俯瞰 / スペース ショット</p>
+  <p class="help" id="helpTxt">【3回押しゲージ】画面タップ・「ショット」ボタン・スペースキーを3回押します（狙い時は左右スワイプで向き調整）。<br>【ひっぱりショット】画面を下へ引っ張って離すと発射！左右に引くと向き調整、元の位置に戻して離すとキャンセルできます。<br>グリーン上の矢印が傾斜の下り方向、シアン線がピン距離の曲がり目安です。キー: ←→狙い / Q・E曲げ / 1〜7クラブ / M俯瞰 / スペース ショット</p>
 </div>
 </div>
 
 <div class="modal" id="setupModal" hidden>
   <div class="mbox">
     <h2><span>⛳ 選手・ボールを選んでスタート</span><button id="setupClose" style="padding:4px 9px" title="戻る">✕</button></h2>
+    <div class="lab" style="margin-bottom:4px">スイング操作（設定からいつでも切替可）</div>
+    <div class="scrollrow" id="setupSwing" style="margin-bottom:8px"></div>
     <div class="lab" style="margin-bottom:4px">プレー方式</div>
     <div class="scrollrow" id="setupMode" style="margin-bottom:8px"></div>
     <div id="setupHoleRow" style="margin-bottom:10px"><label for="setupHoleSel" class="lab" style="margin-right:6px">ホール</label><select id="setupHoleSel" style="max-width:none;width:calc(100% - 4.2em);padding:5px 8px"></select></div>
@@ -241,11 +246,12 @@ const COURSES=[
 ];
 
 let C,PIN,GC,GRR,PAR,SLOPE,trees,ponds,bunk,fwr,OB,cur=0,curP=0,curB=1,setupMode=0,setupHole=0,wm,wx,wz;
-let topView=false,muted=false,actx=null,bestScores={},roundTarget=0,roundScores=[],rankings=[],savedName='あなた';
+let topView=false,muted=false,actx=null,bestScores={},roundTarget=0,roundScores=[],rankings=[],savedName='あなた',swingMode='gauge';
 try{
   bestScores=JSON.parse(localStorage.getItem('golf3d_best')||'{}');
   rankings=JSON.parse(localStorage.getItem('golf3d_rank_v1')||'[]');
   savedName=localStorage.getItem('golf3d_name')||'あなた';
+  const sm=localStorage.getItem('golf3d_swing_mode');if(sm==='gauge'||sm==='pull')swingMode=sm;
 }catch(_){}
 
 /* ---- Comic Onomatopoeia Popups ---- */
@@ -379,7 +385,8 @@ const texSky=mkTex(32,256,(ctx,w,h)=>{
 },1,1);
 
 /* ---- 3D scene ---- */
-const cv=$('c'),mm=$('mm'),mc=mm.getContext('2d'),stage=$('stage');
+const cv=$('c'),mm=$('mm'),mc=mm.getContext('2d'),stage=$('stage'),pullCv=$('pullCv'),pullCtx=pullCv.getContext('2d');
+let pull={active:false,sx:0,sy:0,cx:0,cy:0,baseAim:0,pow:0,cancel:false};
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -672,7 +679,7 @@ function spawnBurst(x,y,z,col,cnt=14,spd=9){
   }}
 }
 
-function rs(){const w=stage.clientWidth,h=Math.round(w*(innerWidth<640?.72:.54));ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));ren.setSize(w,h,false);cv.style.height=h+'px';cam.aspect=w/h;cam.updateProjectionMatrix()}
+function rs(){const w=stage.clientWidth,h=Math.round(w*(innerWidth<640?.72:.54)),dpr=Math.min(window.devicePixelRatio||1,2);ren.setPixelRatio(dpr);ren.setSize(w,h,false);cv.style.height=h+'px';pullCv.width=Math.round(w*dpr);pullCv.height=Math.round(h*dpr);pullCtx.setTransform(dpr,0,0,dpr,0,0);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
 
 /* ---- game ---- */
@@ -681,7 +688,8 @@ function showHoleBanner(){const b=$('holeBanner');b.textContent=`HOLE ${cur+1}  
 function popup(t){if(!t)return;const e=$('pop');e.textContent=t;e.animate([{opacity:0,transform:'translate(-50%,8px) scale(.85)'},{opacity:1,transform:'translate(-50%,0) scale(1.2)',offset:.12},{opacity:.9,transform:'translate(-50%,-6px) scale(1)',offset:.35},{opacity:.48,transform:'translate(-50%,-22px) scale(.98)',offset:.72},{opacity:0,transform:'translate(-50%,-44px) scale(.95)'}],{duration:2400,easing:'ease-out'})}
 function init(quiet=false){
   const w=1+Math.floor(Math.random()*5)+(cur===15?3:0),a=Math.random()*6.28;wm=w;wx=w*Math.sin(a);wz=-w*Math.cos(a);fg.rotation.y=Math.atan2(-wz,wx);
-  s={b:{x:0,y:0,z:0},v:{x:0,y:0,z:0},last:{x:0,z:0},n:0,ph:'aim',club:0,ball:curB,traj:1,spin:0,aim:0,g:0,t:0,pw:0,m:0,mdir:-1,accLap:0,lat:{x:0,z:0},msg:'ティーショット。狙い・弾道・曲げを決めて打とう。',cdir:{x:0,z:-1},treeCd:0,spUsed:false,spOn:false,justTrail:false,missPose:false};
+  pull.active=false;
+  s={b:{x:0,y:0,z:0},v:{x:0,y:0,z:0},last:{x:0,z:0},n:0,ph:'aim',club:0,ball:curB,traj:1,spin:0,aim:0,g:0,t:0,pw:0,m:0,mdir:-1,accLap:0,lat:{x:0,z:0},msg:swingMode==='pull'?'ティーショット。画面を下へ引っ張って離そう！':'ティーショット。狙い・弾道・曲げを決めて打とう。',cdir:{x:0,z:-1},treeCd:0,spUsed:false,spOn:false,justTrail:false,missPose:false};
   swingTime=-1;justFlash=0;camFov=55;if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix()}trail.forEach(m=>{m.visible=false});auto();ui();if(!quiet)showHoleBanner();
 }
 const dpin=()=>dist(s.b.x,s.b.z,PIN);
@@ -696,6 +704,7 @@ function ui(){
   const mk=(id,arr,k,pre)=>{$(id).innerHTML='';arr.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(pre?(i+1)+' ':'')+(c.n);if((k=='co'?cur:k=='pl'?curP:s[k])==i)b.className='on';if(k=='pl')b.disabled=!canChgPl;if(k=='ball')b.disabled=!canChgBl;b.onclick=()=>{if(k=='co'){roundTarget=0;roundScores=[];build(i);init();$('cfgPanel').hidden=true;$('cbtn').classList.remove('on')}else if(k=='pl'&&canChgPl){curP=i;buildPlayer(i);ui()}else if(k=='ball'&&canChgBl){curB=i;s.ball=i;ui()}else if(k!='pl'&&k!='co'&&k!='ball'&&s.ph=='aim'){s[k]=i;if(k=='club'){const h=clubHint();if(h)s.msg=h}ui()}b.blur()};$(id).appendChild(b)})};
   mk('pl',players,'pl');mk('co',COURSES,'co');mk('cl',clubs,'club',1);mk('bl',balls,'ball');mk('tj',trajs,'traj');
   const hs=$('hsel');if(!hs.options.length){COURSES.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.n;hs.appendChild(o)})}hs.value=cur;hs.disabled=!!roundTarget;
+  document.querySelectorAll('#swingModeCfg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===swingMode));
   $('rbtn').classList.toggle('on',roundTarget===18);
   $('r3btn').classList.toggle('on',roundTarget===3);
   $('r18btn').classList.toggle('on',roundTarget===18);
@@ -749,10 +758,10 @@ const latv=(th,spActive)=>{
 };
 function fly(p,v,dt,l){v.x+=(wx*.25-.06*v.x+l.x)*dt;v.z+=(wz*.25-.06*v.z+l.z)*dt;v.y-=(G+.03*v.y)*dt;p.x+=v.x*dt;p.y+=v.y*dt;p.z+=v.z*dt}
 function ghost(){
-  const c=clubs[s.club],P=gp.attributes.position.array,PP=pgp.attributes.position.array,b=s.b,l=lie(b.x,b.z);
+  const c=clubs[s.club],P=gp.attributes.position.array,PP=pgp.attributes.position.array,b=s.b,l=lie(b.x,b.z),pq=(s.ph==='pull'?(pull.cancel?.05:Math.max(.05,pull.pow)):1);
   hm.visible=false;landRing.visible=false;puttLine.visible=false;
   if(c.a==0){
-    const effFric=fric[l]/(l=='bunker'?1:balls[s.ball].r),v0=Math.sqrt(2*3.2*c.R);
+    const effFric=fric[l]/(l=='bunker'?1:balls[s.ball].r),v0=Math.sqrt(2*3.2*c.R*pq);
     let vx=v0*Math.sin(s.aim),vz=-v0*Math.cos(s.aim),px=b.x,pz=b.z;const pts=[[px,pz]];
     for(let i=0;i<140;i++){const dt=.025,sp=Math.hypot(vx,vz);if(sp<.35)break;if(lie(px,pz)=='green'){vx+=SLOPE.x*dt;vz+=SLOPE.z*dt}const ns=Math.max(0,sp-effFric*dt),k=sp?ns/sp:0;vx*=k;vz*=k;px+=vx*dt;pz+=vz*dt;pts.push([px,pz])}
     for(let i=0;i<GHOST_N;i++){const idx=Math.min(pts.length-1,Math.floor(i*(pts.length-1)/(GHOST_N-1)));P[i*3]=pts[idx][0];P[i*3+1]=greenY(pts[idx][0],pts[idx][1])+.28;P[i*3+2]=pts[idx][1]}
@@ -763,7 +772,7 @@ function ghost(){
     for(let i=0;i<GHOST_N;i++){const idx=Math.min(pts2.length-1,Math.floor(i*(pts2.length-1)/(GHOST_N-1)));PP[i*3]=pts2[idx][0];PP[i*3+1]=greenY(pts2[idx][0],pts2[idx][1])+.32;PP[i*3+2]=pts2[idx][1]}
     pgp.attributes.position.needsUpdate=true;puttLine.visible=true;
   }else{
-    const f=lieFactor(l),v=launch(f,0,s.aim,false,s.spOn),p={x:b.x,y:0,z:b.z},lv=latv(s.aim,s.spOn);
+    const f=lieFactor(l)*pq,v=launch(f,0,s.aim,false,s.spOn),p={x:b.x,y:0,z:b.z},lv=latv(s.aim,s.spOn);
     let done=false,hitTree=false;
     for(let i=0;i<GHOST_N;i++){
       if(!done){fly(p,v,.025,lv);if(i>2){const t=treeAt(p.x,p.y,p.z);if(t&&(p.x-t[0])*v.x+(p.z-t[1])*v.z<0){done=true;hitTree=true;hm.position.set(p.x,greenY(p.x,p.z)+p.y+.5,p.z);hm.visible=true}else if(p.y<=0){p.y=0;done=true}}}
@@ -783,9 +792,30 @@ function press(){
     }
     return init();
   }
-  if(s.ph=='aim'){s.ph='pow';s.g=0;s.t=0;s.msg='パワーを決める位置でクリック';ui()}
+  if(s.ph=='aim'){if(swingMode==='pull'){s.msg='画面を下へ引っ張って離すとショット！';ui();return}s.ph='pow';s.g=0;s.t=0;s.msg='パワーを決める位置でクリック';ui()}
   else if(s.ph=='pow'){s.pw=Math.max(s.g,.05);if(s.spOn&&curP===2){fire(0);return}s.m=s.pw;s.mdir=-1;s.accLap=0;s.ph='acc'}
   else if(s.ph=='acc')fire(s.m);
+}
+function firePull(pow){
+  s.pw=Math.max(.05,Math.min(1,pow));
+  const jw=effJust(),onTee=s.b.x===0&&s.b.z===0,l=lie(s.b.x,s.b.z);
+  let mVal=0;
+  if(!(s.spOn&&curP===2)){
+    if(s.club===0&&!onTee){mVal=Math.random()<Math.min(.85,jw*10)?jw*.4:jw*2.2}
+    else if(l==='bunker'&&s.club<=1){mVal=Math.random()<.5?jw*.4:jw*2.0}
+    else{mVal=Math.min(jw*.6,Math.random()*jw*.55)}
+  }
+  fire(mVal);
+}
+function setSwingMode(mode){
+  swingMode=mode;
+  try{localStorage.setItem('golf3d_swing_mode',mode)}catch(_){}
+  if(s&&(s.ph==='pow'||s.ph==='acc'||s.ph==='pull')){
+    if(s.ph==='pull')s.aim=pull.baseAim;
+    s.ph='aim';s.pw=0;pull.active=false;
+  }
+  if(s&&s.ph==='aim')s.msg=mode==='pull'?'ひっぱりモード：画面を下へ引っ張って離そう！':'ゲージモード：狙い・弾道・曲げを決めて打とう。';
+  ui();if(!$('setupModal').hidden)renderSetup();
 }
 function fire(mVal){
   const c=clubs[s.club],l=lie(s.b.x,s.b.z),bl=balls[s.ball],PL=players[curP],spActive=s.spOn,onTee=s.b.x===0&&s.b.z===0,jw=effJust();
@@ -937,7 +967,7 @@ function animateGolfer(dt){
   }else if(s.ph=='aim'){
     const wag=Math.sin(animT*4.8)*.045*(Math.sin(animT*1.1)>.3?1:0);
     armX=Math.sin(animT*2.2)*.022;wristX=wag;torsoZ=-.36+Math.sin(animT*2.0)*.012;
-  }else if(s.ph=='pow'||s.ph=='acc'){
+  }else if(s.ph=='pow'||s.ph=='acc'||s.ph=='pull'){
     const p=s.ph=='pow'?s.g:s.pw;
     if(isPutt){armX=-p*.52;shY=-p*.1;headY=p*.1}
     else{
@@ -1004,6 +1034,46 @@ function animateGolfer(dt){
   if(justFlash>0){justFlash-=dt;justRing.material.opacity=Math.max(0,justFlash*2)}else justRing.material.opacity=0;
 }
 
+function drawPullGuide(){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  pullCtx.clearRect(0,0,w,h);
+  if(!s||s.ph!=='pull'||!pull.active)return;
+  const rect=cv.getBoundingClientRect(),sx=pull.sx-rect.left,sy=pull.sy-rect.top,cx=pull.cx-rect.left,cy=pull.cy-rect.top;
+  const dx=cx-sx,dy=cy-sy,len=Math.hypot(dx,dy);
+  pullCtx.save();
+  pullCtx.beginPath();pullCtx.arc(sx,sy,18,0,6.28);pullCtx.fillStyle='rgba(255,255,255,.16)';pullCtx.fill();
+  pullCtx.lineWidth=2.5;pullCtx.strokeStyle=pull.cancel?'rgba(255,110,110,.85)':'rgba(255,255,255,.78)';pullCtx.stroke();
+  if(pull.cancel){
+    if(len>4){pullCtx.beginPath();pullCtx.moveTo(sx,sy);pullCtx.lineTo(cx,cy);pullCtx.strokeStyle='rgba(255,120,120,.55)';pullCtx.setLineDash([5,5]);pullCtx.stroke();pullCtx.setLineDash([])}
+    const txt='離すとキャンセル';pullCtx.font='700 13px system-ui,sans-serif';const tw=pullCtx.measureText(txt).width+18;
+    pullCtx.fillStyle='rgba(20,24,28,.82)';pullCtx.beginPath();pullCtx.roundRect(sx-tw/2,sy-44,tw,26,13);pullCtx.fill();
+    pullCtx.fillStyle='#ff8a80';pullCtx.textAlign='center';pullCtx.textBaseline='middle';pullCtx.fillText(txt,sx,sy-31);
+    pullCtx.restore();return;
+  }
+  const ax=sx-dx*1.15,ay=sy-dy*1.15,ang=Math.atan2(ay-sy,ax-sx),p=pull.pow;
+  const col=p<.45?'#40e0ff':p<.8?'#ffd54f':p<.96?'#ff8f00':'#ff3d00';
+  pullCtx.beginPath();pullCtx.moveTo(sx,sy);pullCtx.lineTo(cx,cy);pullCtx.strokeStyle='rgba(255,255,255,.55)';pullCtx.lineWidth=3;pullCtx.setLineDash([6,5]);pullCtx.stroke();pullCtx.setLineDash([]);
+  pullCtx.beginPath();pullCtx.arc(cx,cy,11,0,6.28);pullCtx.fillStyle='rgba(255,255,255,.85)';pullCtx.fill();
+  const aLen=Math.max(26,Math.hypot(ax-sx,ay-sy)),tx=sx+Math.cos(ang)*aLen,ty=sy+Math.sin(ang)*aLen;
+  const pulse=p>=.96?1+.08*Math.sin(animT*18):1;
+  pullCtx.save();pullCtx.translate(sx,sy);pullCtx.rotate(ang);pullCtx.scale(pulse,pulse);
+  const hw=8+p*8,headL=18+p*10,bodyL=Math.max(10,aLen-headL);
+  const grad=pullCtx.createLinearGradient(0,0,aLen,0);grad.addColorStop(0,'rgba(255,255,255,.45)');grad.addColorStop(1,col);
+  pullCtx.fillStyle=grad;pullCtx.strokeStyle='rgba(12,20,14,.85)';pullCtx.lineWidth=2.5;
+  pullCtx.beginPath();pullCtx.moveTo(0,-hw*.45);pullCtx.lineTo(bodyL,-hw*.65);pullCtx.lineTo(bodyL,-hw*1.35);pullCtx.lineTo(bodyL+headL,0);pullCtx.lineTo(bodyL,hw*1.35);pullCtx.lineTo(bodyL,hw*.65);pullCtx.lineTo(0,hw*.45);pullCtx.closePath();
+  pullCtx.fill();pullCtx.stroke();
+  pullCtx.restore();
+  const c=clubs[s.club],isPutt=c.a===0,l=lie(s.b.x,s.b.z);
+  const mult=isPutt?balls[s.ball].r:players[curP].pow*(s.spOn&&curP===0?1.15:1)*lieFactor(l);
+  const est=c.R*p*mult;
+  const lbl=`${Math.round(p*100)}% (約${est<20?est.toFixed(1):Math.round(est)}y)`;
+  pullCtx.font='800 14px system-ui,sans-serif';const lw=pullCtx.measureText(lbl).width+20;
+  const lx=Math.max(lw/2+8,Math.min(w-lw/2-8,tx)),ly=Math.max(26,Math.min(h-22,ty-22));
+  pullCtx.fillStyle='rgba(12,20,14,.84)';pullCtx.beginPath();pullCtx.roundRect(lx-lw/2,ly-14,lw,28,14);pullCtx.fill();
+  pullCtx.strokeStyle=col;pullCtx.lineWidth=1.5;pullCtx.stroke();
+  pullCtx.fillStyle='#fff';pullCtx.textAlign='center';pullCtx.textBaseline='middle';pullCtx.fillText(lbl,lx,ly);
+  pullCtx.restore();
+}
 function frame(dt){
   animT+=dt;
   const b=s.b,al=s.aim,d={x:Math.sin(al),z:-Math.cos(al)},right={x:Math.cos(al),z:Math.sin(al)},F=s.ph=='fly';
@@ -1032,14 +1102,14 @@ function frame(dt){
   const k=1-Math.exp(-dt*(F?4:3.5));cam.position.lerp(tp,k);look.lerp(tl,k);cam.lookAt(look);
   const cx=cam.position.x,cz=cam.position.z,vx=b.x-cx,vz=b.z-cz,len2=vx*vx+vz*vz||1;
   treeMeshes.forEach(tm=>{const u=Math.max(0,Math.min(.95,((tm.x-cx)*vx+(tm.z-cz)*vz)/len2)),px=cx+vx*u,pz=cz+vz*u,d2=Math.hypot(tm.x-px,tm.z-pz),nearCam=Math.hypot(tm.x-cx,tm.z-cz)<6.5,shouldFade=!topView&&(d2<4.8||nearCam);if(shouldFade!==tm.faded){tm.faded=shouldFade;tm.tr.material=shouldFade?mTrunkFade:mTrunk;tm.c1.material=shouldFade?mC1Fade:mC1;tm.c2.material=shouldFade?mC2Fade:mC2;tm.c3.material=shouldFade?mC3Fade:mC3}});
-  const aimed=s.ph=='aim'||s.ph=='pow'||s.ph=='acc';line.visible=aimed;if(!aimed){hm.visible=false;landRing.visible=false;puttLine.visible=false}if(s.ph=='aim')ghost();
+  const aimed=s.ph=='aim'||s.ph=='pow'||s.ph=='acc'||s.ph=='pull';line.visible=aimed;if(!aimed){hm.visible=false;landRing.visible=false;puttLine.visible=false}if(s.ph=='aim'||s.ph=='pull')ghost();
   if(landRing.visible){const sc=1+.12*Math.sin(animT*5);landRing.scale.set(sc,sc,1)}
   const cr=wx*Math.cos(al)+wz*Math.sin(al),ar=wx*d.x+wz*d.z;$('wa').style.transform='rotate('+Math.atan2(cr,ar)/R2+'deg)';
   $('wbox').classList.toggle('dim',clubs[s.club].a==0);
   const curLie=lie(b.x,b.z);
   $('st').textContent=s.n;$('ds').textContent=Math.round(dpin());$('lie').textContent=LN[curLie];$('msg').textContent=s.msg;
   if(curLie==='green'||clubs[s.club].a===0){const sd=SLOPE.x*right.x+SLOPE.z*right.z,ud=SLOPE.x*d.x+SLOPE.z*d.z,sTxt=Math.abs(sd)<.12?'真っ直ぐ':(sd>0?'右へ切れる':'左へ切れる')+(Math.abs(sd)>.5?'(強)':''),uTxt=Math.abs(ud)<.15?'':(ud>0?'・下り':'・上り');$('slp').textContent='傾斜 '+sTxt+uTxt;$('slp').hidden=false}else{$('slp').hidden=true}
-  $('go').textContent=s.ph=='done'?(roundTarget&&cur<roundTarget-1?'次のホール':'もう一度'):s.ph=='aim'?'ショット':s.ph=='pow'?'パワー決定':s.ph=='acc'?'ジャスト!':'飛行中…';
+  $('go').textContent=s.ph=='done'?(roundTarget&&cur<roundTarget-1?'次のホール':'もう一度'):s.ph=='pull'?'離してショット!':s.ph=='aim'?(swingMode==='pull'?'引っ張って打つ':'ショット'):s.ph=='pow'?'パワー決定':s.ph=='acc'?'ジャスト!':'飛行中…';
   const on=s.ph=='pow'||s.ph=='acc';$('gauge').hidden=!on;$('gauge').classList.toggle('acc-on',s.ph=='acc');
   if(on){
     const p=s.ph=='pow',v=p?s.g:s.pw,isPutt=clubs[s.club].a==0;
@@ -1067,7 +1137,7 @@ function frame(dt){
     });
     ov.hidden=false;
   }else{ov.hidden=true}
-  drawMinimap();
+  drawMinimap();drawPullGuide();
 }
 let t0=0;function loop(t){const dt=Math.min((t-t0)/1000||0,.05);t0=t;for(let i=0;i<4;i++)step(dt/4);frame(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
 
@@ -1079,6 +1149,7 @@ $('sp').oninput=e=>{if(s.ph=='aim'){s.spin=+e.target.value;$('spv').textContent=
 $('vbtn').onclick=()=>{topView=!topView;$('vbtn').classList.toggle('on',topView);$('vbtn').blur()};
 $('sbtn').onclick=()=>{muted=!muted;$('sbtn').textContent=muted?'🔇 消音':'🔊 音';$('sbtn').blur()};
 $('cbtn').onclick=()=>{const h=$('cfgPanel').hidden;$('cfgPanel').hidden=!h;$('cbtn').classList.toggle('on',h);$('cbtn').blur()};
+document.querySelectorAll('#swingModeCfg button').forEach(b=>{b.onclick=()=>{setSwingMode(b.dataset.mode);b.blur()}});
 $('hsel').onchange=e=>{roundTarget=0;roundScores=[];build(+e.target.value);init();$('hsel').blur()};
 $('rbtn').onclick=()=>{if(roundTarget===18){roundTarget=0;roundScores=[];ui()}else startRound(18);$('rbtn').blur()};
 $('r3btn').onclick=()=>startRound(3);
@@ -1099,6 +1170,7 @@ $('scClose').onclick=()=>{$('scModal').hidden=true;roundScores=[];build(0);init(
 $('scHome').onclick=()=>{$('scModal').hidden=true;openHome()};
 $('rkbtn').onclick=()=>{renderRank();$('rkModal').hidden=false;$('rkbtn').blur()};
 function renderSetup(){
+  const ssw=$('setupSwing');if(ssw){ssw.innerHTML='';[['gauge','🎯 3回押しゲージ'],['pull','🏹 ひっぱりショット']].forEach(([m,lbl])=>{const b=document.createElement('button');b.textContent=lbl;if(swingMode===m)b.className='on';b.onclick=()=>setSwingMode(m);ssw.appendChild(b)})}
   const sm=$('setupMode');sm.innerHTML='';
   [[0,'単ホール練習'],[3,'🏆 3H通し'],[18,'🏆 18H通し']].forEach(([m,lbl])=>{
     const b=document.createElement('button');b.textContent=lbl;if(setupMode===m)b.className='on';
@@ -1133,10 +1205,48 @@ $('rkClose').onclick=()=>{$('rkModal').hidden=true};
 $('rkClear').onclick=()=>{rankings=[];try{localStorage.removeItem('golf3d_rank_v1')}catch(_){}renderRank()};
 
 let dragX=null,dragMoved=false;
-cv.addEventListener('pointerdown',e=>{if(!muted)try{ensureAudio()}catch(_){}if(s.ph=='pow'||s.ph=='acc'||s.ph=='done'){press();return}if(s.ph=='aim'){dragX=e.clientX;dragMoved=false;try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
-cv.addEventListener('pointermove',e=>{if(dragX===null||s.ph!='aim')return;const dx=e.clientX-dragX;if(Math.abs(dx)>4)dragMoved=true;if(dragMoved){s.aim+=dx*(clubs[s.club].a===0?.0022:.0045);dragX=e.clientX}});
-cv.addEventListener('pointerup',()=>{if(dragX!==null){if(!dragMoved&&s.ph=='aim')press();dragX=null;dragMoved=false}});
-cv.addEventListener('pointercancel',()=>{dragX=null;dragMoved=false});
+cv.addEventListener('pointerdown',e=>{
+  if(!muted)try{ensureAudio()}catch(_){}
+  if(s.ph=='pow'||s.ph=='acc'||s.ph=='done'){press();return}
+  if(s.ph=='aim'){
+    if(swingMode==='pull'){
+      pull={active:true,sx:e.clientX,sy:e.clientY,cx:e.clientX,cy:e.clientY,baseAim:s.aim,pow:0,cancel:true};
+      s.ph='pull';s.pw=0;
+      try{cv.setPointerCapture(e.pointerId)}catch(_){}
+      return;
+    }
+    dragX=e.clientX;dragMoved=false;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  }
+});
+cv.addEventListener('pointermove',e=>{
+  if(swingMode==='pull'&&pull.active&&s.ph==='pull'){
+    pull.cx=e.clientX;pull.cy=e.clientY;
+    const dx=pull.cx-pull.sx,dy=pull.cy-pull.sy,distP=Math.hypot(dx,Math.max(0,dy));
+    const maxPull=Math.max(90,Math.min(190,stage.clientHeight*.42));
+    if(dy<-12||Math.hypot(dx,dy)<14){pull.cancel=true;pull.pow=0;s.pw=0;s.aim=pull.baseAim;return}
+    pull.cancel=false;
+    pull.pow=Math.max(.05,Math.min(1,distP/maxPull));s.pw=pull.pow;
+    const aimOff=Math.max(-.68,Math.min(.68,-Math.atan2(dx,Math.max(40,dy))*.68));
+    s.aim=pull.baseAim+aimOff;
+    return;
+  }
+  if(dragX===null||s.ph!='aim')return;const dx=e.clientX-dragX;if(Math.abs(dx)>4)dragMoved=true;if(dragMoved){s.aim+=dx*(clubs[s.club].a===0?.0022:.0045);dragX=e.clientX}
+});
+cv.addEventListener('pointerup',()=>{
+  if(swingMode==='pull'&&pull.active){
+    pull.active=false;
+    if(s.ph==='pull'){
+      if(pull.cancel||pull.pow<.05){s.ph='aim';s.aim=pull.baseAim;s.pw=0;s.msg='ショットをキャンセルしました';ui()}
+      else{firePull(pull.pow)}
+    }
+    return;
+  }
+  if(dragX!==null){if(!dragMoved&&s.ph=='aim')press();dragX=null;dragMoved=false}
+});
+cv.addEventListener('pointercancel',()=>{
+  if(pull.active){pull.active=false;if(s.ph==='pull'){s.ph='aim';s.aim=pull.baseAim;s.pw=0;ui()}}
+  dragX=null;dragMoved=false;
+});
 $('go').onclick=()=>{press();$('go').blur()};
 addEventListener('keydown',e=>{
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
