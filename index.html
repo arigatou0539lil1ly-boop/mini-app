@@ -227,11 +227,12 @@ function sfxPop(txt,col='#fff',xPct=50,yPct=42){
   el.className='sfx';el.textContent=txt;el.style.color=col;el.style.left=xPct+'%';el.style.top=yPct+'%';
   const rot=(Math.random()-.5)*20;stage.appendChild(el);
   const anim=el.animate([
-    {opacity:0,transform:`translate(-50%,-50%) scale(.4) rotate(${rot}deg)`},
-    {opacity:1,transform:`translate(-50%,-70%) scale(1.25) rotate(${rot}deg)`,offset:.22},
-    {opacity:1,transform:`translate(-50%,-85%) scale(1.0) rotate(${rot}deg)`,offset:.65},
-    {opacity:0,transform:`translate(-50%,-130%) scale(.9) rotate(${rot}deg)`}
-  ],{duration:950,easing:'cubic-bezier(.2,.8,.2,1)'});
+    {opacity:0,transform:`translate(-50%,-50%) scale(.45) rotate(${rot}deg)`},
+    {opacity:1,transform:`translate(-50%,-72%) scale(1.22) rotate(${rot}deg)`,offset:.14},
+    {opacity:.92,transform:`translate(-50%,-86%) scale(1.0) rotate(${rot}deg)`,offset:.32},
+    {opacity:.52,transform:`translate(-50%,-112%) scale(.96) rotate(${rot}deg)`,offset:.65},
+    {opacity:0,transform:`translate(-50%,-145%) scale(.92) rotate(${rot}deg)`}
+  ],{duration:1850,easing:'ease-out'});
   anim.onfinish=()=>el.remove();
 }
 function sfxPop3D(txt,col,wx,wy,wz){
@@ -270,7 +271,7 @@ function tone(type){
 const dist=(x,z,o)=>Math.hypot(x-o.x,z-o.z);
 function lie(x,z){if(dist(x,z,GC)<GRR)return'green';if(ponds.some(p=>dist(x,z,p)<p.r))return'water';if(bunk.some(b=>dist(x,z,b)<b.r))return'bunker';return fwr.some(r=>x>=r[0]&&x<=r[1]&&z<=r[2]&&z>=r[3])?'fair':'rough'}
 const fric={green:3.2,fair:8,rough:20,bunker:40},LN={green:'グリーン',fair:'フェアウェイ',rough:'ラフ',bunker:'バンカー',water:'池'};
-const treeR=y=>y>13.6?0:y<2.8?.9:4.3*(13.6-y)/10.8+.25;
+function treeR(y){if(y<0||y>13.4)return 0;let r=y<=3.4?(.95-.4*(y/3.4)):0;if(y>=2.8&&y<=8.4)r=Math.max(r,4.3*(8.4-y)/5.6);if(y>=6.0&&y<=11.0)r=Math.max(r,3.4*(11.0-y)/5.0);if(y>=9.2&&y<=13.4)r=Math.max(r,2.3*(13.4-y)/4.2);return r}
 const treeAt=(x,y,z)=>trees.find(t=>Math.hypot(x-t[0],z-t[1])<treeR(y));
 
 /* ---- Procedural Textures ---- */
@@ -610,7 +611,7 @@ addEventListener('resize',rs);rs();
 /* ---- game ---- */
 let s,trailTick=0,animT=0,swingTime=-1,swingDur=.85,swingPow=.8,justFlash=0,camFov=55,scoreSaved=false;
 function showHoleBanner(){const b=$('holeBanner');b.textContent=`HOLE ${cur+1}  •  PAR ${PAR}  •  ${Math.round(dpin())}Y`;b.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.9)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.15},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.8},{opacity:0,transform:'translate(-50%,-55%) scale(1.04)'}],{duration:2200,easing:'ease-out'})}
-function popup(t){if(!t)return;const e=$('pop');e.textContent=t;e.animate([{opacity:1,transform:'translate(-50%,0) scale(1.25)'},{opacity:1,transform:'translate(-50%,-8px) scale(1)',offset:.6},{opacity:0,transform:'translate(-50%,-40px)'}],{duration:1800})}
+function popup(t){if(!t)return;const e=$('pop');e.textContent=t;e.animate([{opacity:0,transform:'translate(-50%,8px) scale(.85)'},{opacity:1,transform:'translate(-50%,0) scale(1.2)',offset:.12},{opacity:.9,transform:'translate(-50%,-6px) scale(1)',offset:.35},{opacity:.48,transform:'translate(-50%,-22px) scale(.98)',offset:.72},{opacity:0,transform:'translate(-50%,-44px) scale(.95)'}],{duration:2400,easing:'ease-out'})}
 function init(){
   const w=1+Math.floor(Math.random()*5)+(cur===15?3:0),a=Math.random()*6.28;wm=w;wx=w*Math.sin(a);wz=-w*Math.cos(a);fg.rotation.y=Math.atan2(-wz,wx);
   s={b:{x:0,y:0,z:0},v:{x:0,y:0,z:0},last:{x:0,z:0},n:0,ph:'aim',club:0,ball:1,traj:1,spin:0,aim:0,g:0,t:0,pw:0,m:0,mdir:-1,accLap:0,lat:{x:0,z:0},msg:'ティーショット。狙い・弾道・曲げを決めて打とう。',cdir:{x:0,z:-1},treeCd:0,spUsed:false,spOn:false,justTrail:false,missPose:false};
@@ -697,7 +698,7 @@ function ghost(){
     const f=lieFactor(l),v=launch(f,0,s.aim,false,s.spOn),p={x:b.x,y:0,z:b.z},lv=latv(s.aim,s.spOn);
     let done=false,hitTree=false;
     for(let i=0;i<GHOST_N;i++){
-      if(!done){fly(p,v,.025,lv);if(i>2){const t=treeAt(p.x,p.y,p.z);if(t&&((p.x-t[0])*v.x+(p.z-t[1])*v.z<0||Math.hypot(p.x-t[0],p.z-t[1])<1.1)){done=true;hitTree=true;hm.position.set(p.x,greenY(p.x,p.z)+p.y+.5,p.z);hm.visible=true}else if(p.y<=0){p.y=0;done=true}}}
+      if(!done){fly(p,v,.025,lv);if(i>2){const t=treeAt(p.x,p.y,p.z);if(t&&(p.x-t[0])*v.x+(p.z-t[1])*v.z<0){done=true;hitTree=true;hm.position.set(p.x,greenY(p.x,p.z)+p.y+.5,p.z);hm.visible=true}else if(p.y<=0){p.y=0;done=true}}}
       P[i*3]=p.x;P[i*3+1]=greenY(p.x,p.z)+Math.max(p.y,0)+.3;P[i*3+2]=p.z;
     }
     if(!hitTree){landRing.position.set(p.x,greenY(p.x,p.z)+.08,p.z);landRing.visible=true}
@@ -815,7 +816,7 @@ function step(dt){
     const t=treeAt(b.x,b.y,b.z);
     if(t&&s.treeCd<=0){
       const dx=b.x-t[0],dz=b.z-t[1],distT=Math.hypot(dx,dz)||1,nx=dx/distT,nz=dz/distT;
-      if(nx*v.x+nz*v.z<0||distT<1.0){
+      if(nx*v.x+nz*v.z<0){
         const rOut=treeR(b.y)+.15;b.x=t[0]+nx*rOut;b.z=t[1]+nz*rOut;
         const vn=v.x*nx+v.z*nz;if(vn<0){v.x-=1.35*vn*nx;v.z-=1.35*vn*nz}
         v.x*=.45;v.z*=.45;if(v.y>0)v.y*=.2;s.treeCd=.18;
