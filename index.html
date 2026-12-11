@@ -17,18 +17,22 @@ h1{font-size:1.05rem;margin:0;white-space:nowrap;display:flex;align-items:center
 .tbtn{display:flex;gap:5px;flex-wrap:wrap}
 .stage{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#6eb8f0;box-shadow:0 6px 20px rgba(0,0,0,.14);-webkit-user-select:none;user-select:none}
 canvas#c{width:100%;display:block;touch-action:none;cursor:pointer}
-.hud{position:absolute;top:8px;left:8px;right:108px;display:flex;flex-wrap:wrap;gap:5px;font-size:.77rem;pointer-events:none;z-index:3}
-.hud span{background:rgba(12,24,16,.72);backdrop-filter:blur(4px);color:#fff;padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.16);transition:opacity .2s}
+.hud{position:absolute;top:7px;left:7px;right:96px;display:flex;flex-wrap:wrap;gap:4px;font-size:.74rem;pointer-events:none;z-index:3}
+.hud>span{background:rgba(10,22,14,.68);backdrop-filter:blur(4px);color:#fff;padding:2px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.16);white-space:nowrap;transition:opacity .2s}
 .hud span.dim{opacity:.45}
 .hud span.vsbadge{background:linear-gradient(135deg,rgba(211,47,47,.88),rgba(183,28,28,.88));border-color:rgba(255,205,210,.5);font-weight:800}
 #wa{display:inline-block}
 #mm{position:absolute;top:8px;right:8px;width:90px;height:126px;border-radius:9px;border:1px solid rgba(255,255,255,.5);background:rgba(16,42,20,.72);backdrop-filter:blur(4px);pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:3}
-#camDock{position:absolute;right:8px;bottom:10px;display:flex;flex-direction:column;gap:5px;z-index:5}
-#camDock button{padding:5px 9px;font-size:.74rem;font-weight:700;background:rgba(12,24,16,.76);color:#fff;border:1px solid rgba(255,255,255,.32);backdrop-filter:blur(4px);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#camDock{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:5px;z-index:5}
+#skillDock{position:absolute;left:8px;bottom:8px;display:flex;flex-direction:column;gap:5px;z-index:5}
+#camDock button,#skillDock button{padding:5px 9px;font-size:.73rem;font-weight:700;background:rgba(12,24,16,.76);color:#fff;border:1px solid rgba(255,255,255,.32);backdrop-filter:blur(4px);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.3);white-space:nowrap}
 #camDock button.on{background:var(--acc);color:var(--accfg);border-color:#fff;outline:none}
+#skillDock button.spbtn{background:linear-gradient(135deg,#ffb300,#f57c00);color:#111;border-color:#ffe082}
+#skillDock button.pwbtn{background:linear-gradient(135deg,#ef5350,#c62828);color:#fff;border-color:#ff8a80}
+#skillDock button.on{outline:2px solid #fff;box-shadow:0 0 12px rgba(255,235,59,.85)}
 .wcompass{display:inline-flex;align-items:center;gap:4px}
 .wring{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);font-size:.72rem;line-height:1}
-@media (max-width:520px){#mm{width:70px;height:98px}.hud{right:82px;font-size:.71rem}#camDock button{padding:4px 7px;font-size:.69rem}}
+@media (max-width:520px){#mm{width:62px;height:86px}.hud{right:74px;font-size:.69rem}#camDock button,#skillDock button{padding:4px 7px;font-size:.68rem}}
 #ovLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 #pullCv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .ovlbl{position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;font-size:.72rem;font-weight:800;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.85);box-shadow:0 2px 6px rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.5)}
@@ -58,11 +62,11 @@ canvas#c{width:100%;display:block;touch-action:none;cursor:pointer}
 #pinMk{position:absolute;top:-11px;width:2px;height:33px;background:#ff5252;box-shadow:0 0 4px #000;z-index:3;pointer-events:none}
 #pinMk::after{content:'⚑';position:absolute;top:-6px;left:1px;font-size:.72rem;color:#ff5252;text-shadow:0 1px 2px #000;line-height:1}
 #mk{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 8px #fff,0 0 4px #000;border-radius:2px;z-index:4}
-.msg{min-height:1.4em;margin:7px 0 6px;font-weight:600;font-size:.92rem;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.actrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
-.actrow .go{flex:1 1 120px;min-width:110px;white-space:nowrap}
-.actrow .spbtn,.actrow .pwbtn{flex-shrink:0;white-space:nowrap}
-.actrow #al,.actrow #ar{flex-shrink:0;white-space:nowrap}
+.msg{margin:5px 0 4px;font-weight:700;font-size:.82rem;color:var(--acc);text-align:center}
+.msg[hidden]{display:none}
+.actrow{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:6px 0}
+.actrow .go{flex:1;min-width:0;white-space:nowrap;font-size:.95rem;padding:9px 10px}
+.actrow #al,.actrow #ar{flex-shrink:0;white-space:nowrap;padding:9px 12px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
 .lab{font-size:.8rem;opacity:.78;min-width:3.2em;flex-shrink:0;font-weight:600}
 .scrollrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -106,14 +110,17 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
 .shopgrid{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .shopitem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 @media (max-width:640px){
-  .w{padding:8px}
-  .tbtn button,.tbtn select{padding:5px 7px;font-size:.74rem}
-  select{max-width:118px}
-  button{padding:7px 9px;font-size:.82rem;min-height:36px}
-  .row{flex-wrap:nowrap;gap:6px}
+  .w{padding:6px 8px}
+  .top{margin:0 0 5px;gap:4px}
+  .brandTxt{display:none}
+  .tbtn{gap:4px}
+  .tbtn button{padding:4px 7px;font-size:.72rem;min-height:30px}
+  button{padding:6px 8px;font-size:.78rem;min-height:33px}
+  .row{flex-wrap:nowrap;gap:5px;margin-bottom:5px}
+  .lab{font-size:.73rem;min-width:2.5em}
   .scrollrow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0;flex:1}
   .scrollrow::-webkit-scrollbar{display:none}
-  .scrollrow button{flex-shrink:0}
+  .scrollrow button{flex-shrink:0;padding:5px 8px;font-size:.76rem;min-height:30px}
   #gauge{padding:7px 10px;bottom:8px;font-size:.8rem}
   .bar{margin:6px 0 2px 48px;height:20px}
   .miss{left:-48px;width:48px;font-size:.66rem}
@@ -124,7 +131,7 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
 <body>
 <div class="w">
 <div class="top">
-  <h1>⛳ 3Dみんゴル <span class="coinbadge" id="coinHud">🪙 0G</span></h1>
+  <h1>⛳ <span class="brandTxt">3Dみんゴル </span><span class="coinbadge" id="coinHud">🪙 0G</span></h1>
   <div class="tbtn">
     <button id="homeBtn" title="ホーム（選択画面）に戻る">🏠 ホーム</button>
     <button id="shopBtn" title="ギアショップ">🛒 ギア</button>
@@ -136,6 +143,10 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
 <div class="stage" id="stage">
   <canvas id="c"></canvas>
   <canvas id="mm" width="96" height="132"></canvas>
+  <div id="skillDock">
+    <button class="pwbtn" id="pwbtn" title="飛距離+12% (P)">💪 パワー</button>
+    <button class="spbtn" id="spbtn">⚡ スキル</button>
+  </div>
   <div id="camDock">
     <button id="spotBtn" title="着弾点カメラ (C)">🎯 着弾点</button>
     <button id="vbtn" title="俯瞰カメラ (M)">🔭 俯瞰</button>
@@ -149,15 +160,11 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
   <div class="hud">
     <span id="cn"></span>
     <span id="vsHud" class="vsbadge" hidden></span>
-    <span id="pbHud"></span>
-    <span>打数 <b id="st">0</b></span>
-    <span>ピン <b id="ds"></b>y</span>
-    <span id="elevHud">高低差 <b id="ev">0</b>y</span>
-    <span id="wbox" class="wcompass"><span class="wring"><b id="wa">↑</b></span> <span><b id="wm"></b>m</span></span>
+    <span>⛳ <b id="ds"></b>y <small id="elevHud">(<b id="ev">0</b>y)</small></span>
+    <span id="wbox" class="wcompass"><span class="wring"><b id="wa">↑</b></span> <b id="wm"></b>m</span>
     <span id="lie"></span>
     <span id="lieSlope" hidden></span>
     <span id="slp" hidden></span>
-    <span id="best" hidden>ベスト <b id="bv"></b></span>
   </div>
   <div id="gauge" hidden>
     <div id="gi"><span id="giTxt"></span><span id="giSpin" style="font-size:.76rem;color:#80deea"></span></div>
@@ -166,15 +173,13 @@ select{font:inherit;border-radius:8px;border:1px solid var(--line);background:va
   </div>
 </div>
 
-<div class="msg"><span id="msg"></span></div>
+<div class="msg" id="msgBox" hidden><span id="msg"></span></div>
 <div class="actrow">
   <button id="al" aria-label="左へ狙う">◀ 左</button>
   <button class="go" id="go">ショット</button>
-  <button class="pwbtn" id="pwbtn" title="飛距離+12% (P)">💪 パワー</button>
-  <button class="spbtn" id="spbtn">⚡ スキル</button>
   <button id="ar" aria-label="右へ狙う">右 ▶</button>
 </div>
-<div class="row"><span class="lab">クラブ</span><span class="scrollrow" id="cl"></span><span id="clubDist" style="font-size:.76rem;font-weight:700;opacity:.8;margin-left:auto;white-space:nowrap"></span></div>
+<div class="row"><span class="lab">クラブ</span><span class="scrollrow" id="cl"></span></div>
 <div class="row">
   <span class="lab">打点</span><span class="scrollrow" id="spinBtnRow" style="flex:0 0 auto"></span>
   <span class="lab" style="margin-left:4px">弾道</span><span class="scrollrow" id="tj" style="flex:0 0 auto"></span>
@@ -463,13 +468,17 @@ function mkTex(w,h,fn,rx=1,ry=1){
   const t=new THREE.CanvasTexture(cv2);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t;
 }
 const texRough=mkTex(256,256,(ctx,w,h)=>{
-  ctx.fillStyle='#356e2d';ctx.fillRect(0,0,w,h);
-  for(let i=0;i<2200;i++){ctx.fillStyle=i%3===0?'rgba(255,255,255,.05)':i%2===0?'rgba(15,45,12,.14)':'rgba(95,165,65,.09)';ctx.fillRect((i*73)%w,(i*137)%h,2+(i%3),2+(i%2))}
+  ctx.fillStyle='#24581e';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){ctx.fillStyle=i%3===0?'rgba(120,190,80,.08)':i%2===0?'rgba(8,28,6,.22)':'rgba(65,135,45,.12)';ctx.fillRect((i*73)%w,(i*137)%h,2+(i%3),2+(i%2))}
 },42,58);
 const texFair=mkTex(256,256,(ctx,w,h)=>{
-  ctx.fillStyle='#4aa63a';ctx.fillRect(0,0,w,h);ctx.fillStyle='#68c452';ctx.fillRect(0,0,w,h/2);
-  ctx.fillStyle='rgba(255,255,255,.04)';for(let x=0;x<w;x+=64)ctx.fillRect(x,0,32,h);
-  for(let i=0;i<1400;i++){ctx.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,40,0,.05)';ctx.fillRect((i*97)%w,(i*53)%h,2,2)}
+  ctx.fillStyle='#38962c';ctx.fillRect(0,0,w,h);ctx.fillStyle='#52b840';ctx.fillRect(0,0,w,h/2);
+  ctx.fillStyle='rgba(255,255,255,.05)';for(let x=0;x<w;x+=64)ctx.fillRect(x,0,32,h);
+  for(let i=0;i<1400;i++){ctx.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,35,0,.06)';ctx.fillRect((i*97)%w,(i*53)%h,2,2)}
+},1,1);
+const texBark=mkTex(64,128,(ctx,w,h)=>{
+  ctx.fillStyle='#5a3921';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<90;i++){ctx.fillStyle=i%2?'rgba(30,15,5,.25)':'rgba(120,82,50,.18)';ctx.fillRect((i*19)%w,(i*31)%h,3,14+(i%12))}
 },1,1);
 const texBall=mkTex(128,128,(ctx,w,h)=>{
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);
@@ -505,15 +514,14 @@ let pull={active:false,sx:0,sy:0,cx:0,cy:0,baseAim:0,pow:0,cancel:false};
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
-ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.08;ren.outputEncoding=THREE.sRGBEncoding;
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bd2f7);
-scene.fog=new THREE.FogExp2(0xc4e5f8,.0014);
+scene.background=new THREE.Color(0x7cc4f5);
+scene.fog=new THREE.FogExp2(0xb2def8,.00048);
 const cam=new THREE.PerspectiveCamera(55,16/9,.5,1500),look=new THREE.Vector3();
 
-const hemi=new THREE.HemisphereLight(0xeef8ff,0x3b5e2b,.78);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff6e0,.82);
+const hemi=new THREE.HemisphereLight(0xdff4ff,0x1d3f1a,.56);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff5d8,.95);
 sun.position.set(-85,140,65);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.near=10;sun.shadow.camera.far=700;
 sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=320;sun.shadow.camera.bottom=-320;
@@ -563,23 +571,23 @@ rainMesh.visible=false;scene.add(rainMesh);
 function setWeather(w){
   weather=w;
   if(w==='sun'){
-    scene.background.setHex(0x9bd2f7);scene.fog.color.setHex(0xc4e5f8);scene.fog.density=.0014;
-    sun.color.setHex(0xfff6e0);sun.intensity=.82;hemi.intensity=.78;sunDisc.visible=true;rainMesh.visible=false;skyDome.material.color.setHex(0xffffff);
+    scene.background.setHex(0x7cc4f5);scene.fog.color.setHex(0xb2def8);scene.fog.density=.00048;
+    sun.color.setHex(0xfff5d8);sun.intensity=.95;hemi.intensity=.56;sunDisc.visible=true;rainMesh.visible=false;skyDome.material.color.setHex(0xffffff);
   }else if(w==='eve'){
-    scene.background.setHex(0xf49d6e);scene.fog.color.setHex(0xf2a77c);scene.fog.density=.0017;
-    sun.color.setHex(0xff9b54);sun.intensity=.78;hemi.intensity=.65;sunDisc.visible=true;rainMesh.visible=false;skyDome.material.color.setHex(0xffb58a);
+    scene.background.setHex(0xe88855);scene.fog.color.setHex(0xe89568);scene.fog.density=.00085;
+    sun.color.setHex(0xff9648);sun.intensity=.85;hemi.intensity=.5;sunDisc.visible=true;rainMesh.visible=false;skyDome.material.color.setHex(0xffb58a);
   }else{
-    scene.background.setHex(0x5f7486);scene.fog.color.setHex(0x6b7e8f);scene.fog.density=.0026;
-    sun.color.setHex(0xb8cbe0);sun.intensity=.48;hemi.intensity=.62;sunDisc.visible=false;rainMesh.visible=true;skyDome.material.color.setHex(0x708394);
+    scene.background.setHex(0x52677a);scene.fog.color.setHex(0x5c7185);scene.fog.density=.0016;
+    sun.color.setHex(0xb8cbe0);sun.intensity=.52;hemi.intensity=.52;sunDisc.visible=false;rainMesh.visible=true;skyDome.material.color.setHex(0x708394);
   }
   document.querySelectorAll('#weatherCfg button').forEach(b=>b.classList.toggle('on',b.dataset.w===w));
 }
 
 const M=c=>new THREE.MeshLambertMaterial({color:c});
-const gTrunk=new THREE.CylinderGeometry(.55,.95,3.4,8),mTrunk=M(0x6d4728);
+const gTrunk=new THREE.CylinderGeometry(.55,.95,3.4,8),mTrunk=new THREE.MeshLambertMaterial({map:texBark});
 const gC1=new THREE.ConeGeometry(4.3,5.6,10),gC2=new THREE.ConeGeometry(3.4,5.0,10),gC3=new THREE.ConeGeometry(2.3,4.2,10);
-const gB1=new THREE.DodecahedronGeometry(3.4,1),gB2=new THREE.DodecahedronGeometry(2.6,1),gB3=new THREE.DodecahedronGeometry(2.1,1);
-const mC1=M(0x1b6326),mC2=M(0x237930),mC3=M(0x2d903b);
+const gB1=new THREE.SphereGeometry(2.6,10,8),gB2=new THREE.SphereGeometry(2.1,10,8),gB3=new THREE.SphereGeometry(1.7,10,8);
+const mC1=M(0x185c22),mC2=M(0x22782e),mC3=M(0x2f943c);
 const mTrunkFade=new THREE.MeshLambertMaterial({color:0x6d4728,transparent:true,opacity:.18,depthWrite:false}),mC1Fade=new THREE.MeshLambertMaterial({color:0x1b6326,transparent:true,opacity:.18,depthWrite:false}),mC2Fade=new THREE.MeshLambertMaterial({color:0x237930,transparent:true,opacity:.18,depthWrite:false}),mC3Fade=new THREE.MeshLambertMaterial({color:0x2d903b,transparent:true,opacity:.18,depthWrite:false});
 
 /* ---- Articulated 3D Animal Golfer ---- */
@@ -766,9 +774,10 @@ function build(i){
     const tr=new THREE.Mesh(gTrunk,mTrunk);tr.position.y=1.7;tr.castShadow=true;tr.receiveShadow=true;
     let c1,c2,c3;
     if(idx%3===0){
-      c1=new THREE.Mesh(gB1,mC1);c1.position.set(0,5.6,0);c1.castShadow=true;
-      c2=new THREE.Mesh(gB2,mC2);c2.position.set(1.3,6.8,.6);c2.castShadow=true;
-      c3=new THREE.Mesh(gB3,mC3);c3.position.set(-1.1,7.5,-.5);c3.castShadow=true;
+      c1=new THREE.Mesh(gB1,mC1);c1.position.set(-.6,5.2,.4);c1.scale.set(1.15,.9,1.1);c1.castShadow=true;
+      c2=new THREE.Mesh(gB2,mC2);c2.position.set(1.3,6.1,-.4);c2.castShadow=true;
+      c3=new THREE.Mesh(gB3,mC3);c3.position.set(-.3,7.3,-.2);c3.castShadow=true;
+      const b4=new THREE.Mesh(gB2,mC1);b4.position.set(-1.3,6.3,-.8);b4.castShadow=true;g.add(b4);
     }else{
       c1=new THREE.Mesh(gC1,mC1);c1.position.y=5.6;c1.castShadow=true;
       c2=new THREE.Mesh(gC2,mC2);c2.position.y=8.5;c2.castShadow=true;
@@ -838,7 +847,7 @@ function spawnBurst(x,y,z,col,cnt=14,spd=9){
   }}
 }
 
-function rs(){const w=stage.clientWidth,h=Math.round(w*(innerWidth<640?.72:.54)),dpr=Math.min(window.devicePixelRatio||1,2);ren.setPixelRatio(dpr);ren.setSize(w,h,false);cv.style.height=h+'px';pullCv.width=Math.round(w*dpr);pullCv.height=Math.round(h*dpr);pullCtx.setTransform(dpr,0,0,dpr,0,0);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function rs(){const w=stage.clientWidth,h=innerWidth<640?Math.min(Math.round(innerHeight*.48),Math.round(w*.92)):Math.round(w*.54),dpr=Math.min(window.devicePixelRatio||1,2);ren.setPixelRatio(dpr);ren.setSize(w,h,false);cv.style.height=h+'px';pullCv.width=Math.round(w*dpr);pullCv.height=Math.round(h*dpr);pullCtx.setTransform(dpr,0,0,dpr,0,0);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
 
 /* ---- game ---- */
@@ -877,7 +886,7 @@ function ui(){
   const canChgPl=s.n===0&&s.ph=='aim'&&(!roundTarget||cur===0),canChgBl=canChgPl;
   const mk=(id,arr,k,pre)=>{$(id).innerHTML='';arr.forEach((c,i)=>{const b=document.createElement('button');b.textContent=(pre?(i+1)+' ':'')+(c.n);if((k=='co'?cur:k=='pl'?curP:s[k])==i)b.className='on';if(k=='pl')b.disabled=!canChgPl;if(k=='ball'){b.disabled=!canChgBl||!unlocked.includes(c.id)}b.onclick=()=>{if(k=='co'){roundTarget=0;vsRival=-1;powerStock=2;roundScores=[];build(i);init();$('cfgPanel').hidden=true;$('cbtn').classList.remove('on')}else if(k=='pl'&&canChgPl){curP=i;buildPlayer(i);ui()}else if(k=='ball'&&canChgBl){curB=i;s.ball=i;ui()}else if(k!='pl'&&k!='co'&&k!='ball'&&(s.ph=='aim'||(k=='vSpin'&&(s.ph=='pow'||s.ph=='acc')))){s[k]=i;if(k=='club'){const h=clubHint();if(h)s.msg=h;if(clubs[i].a===0)puttScale=dpin()<8?15:dpin()<18?25:40}ui()}b.blur()};$(id).appendChild(b)})};
   mk('pl',players,'pl');mk('co',COURSES,'co');mk('cl',clubs,'club');mk('bl',balls,'ball');mk('tj',trajs,'traj');mk('spinBtnRow',vSpins,'vSpin');
-  const cc=clubs[s.club];$('clubDist').textContent=cc.a===0?`最大 ${puttScale}y`:`目安 ${cc.R}y`;
+
   document.querySelectorAll('#swingModeCfg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===swingMode));
   document.querySelectorAll('#weatherCfg button').forEach(b=>b.classList.toggle('on',b.dataset.w===weather));
   $('r3btn').classList.toggle('on',roundTarget===3&&vsRival<0);
@@ -893,15 +902,13 @@ function ui(){
   $('pwbtn').classList.toggle('on',s.pwrOn);
   $('pwbtn').disabled=(powerStock<=0&&!s.pwrOn)||s.ph!='aim'||clubs[s.club].a===0;
   $('spv').textContent=s.spin;$('wm').textContent=wm;
-  $('cn').textContent=(roundTarget?`[${vsRival>=0?'VS':roundTarget+'H'}] `:'')+C.n+' / パー'+PAR;
-  $('pbHud').textContent=players[curP].n+' / '+balls[s.ball].n+'球';
+  const hNum=cur+1;$('cn').textContent=(roundTarget&&vsRival<0?`${roundTarget}H `:'')+`H${hNum} P${PAR} • ${s.n}打`;
   if(vsRival>=0){
     const vsTxt=vsUp===0?'ALL SQ':(vsUp>0?`${vsUp} UP`:`${Math.abs(vsUp)} DN`);
     $('vsHud').textContent=`⚔️ vs${players[vsRival].n.slice(2)}: ${vsTxt}`;$('vsHud').hidden=false;
   }else{$('vsHud').hidden=true}
   saveWallet();
-  const bv=bestScores[cur];
-  if(bv!==undefined){$('best').hidden=false;$('bv').textContent=bv+'打'}else{$('best').hidden=true}
+
 }
 function effJust(){
   const P=players[curP],Gset=gearSets[curG],l=lie(s.b.x,s.b.z),onTee=s.b.x===0&&s.b.z===0;
@@ -1396,7 +1403,10 @@ function frame(dt){
   const curLie=lie(b.x,b.z);
   const dh=Math.round((greenY(PIN.x,PIN.z)-gy)*1.09);
   $('ev').textContent=(dh>0?'+':'')+dh;
-  $('st').textContent=s.n;$('ds').textContent=Math.round(dpin());$('lie').textContent=LN[curLie];$('msg').textContent=s.msg;
+  $('cn').textContent=(roundTarget&&vsRival<0?`${roundTarget}H `:'')+`H${cur+1} P${PAR} • ${s.n}打`;
+  $('ds').textContent=Math.round(dpin());$('lie').textContent=LN[curLie];
+  const hideMsg=!s.msg||s.msg==='次のショット。'||s.msg.startsWith('ティーショット。');
+  $('msgBox').hidden=hideMsg;$('msg').textContent=s.msg;
 
   /* Slope Lie Indicator */
   const slLie=getSlopeLie();
@@ -1407,7 +1417,8 @@ function frame(dt){
   }else{$('lieSlope').hidden=true}
 
   if(curLie==='green'||clubs[s.club].a===0){const sd=SLOPE.x*right.x+SLOPE.z*right.z,ud=SLOPE.x*d.x+SLOPE.z*d.z,sTxt=Math.abs(sd)<.12?'真っ直ぐ':(sd>0?'右へ切れる':'左へ切れる')+(Math.abs(sd)>.5?'(強)':''),uTxt=Math.abs(ud)<.15?'':(ud>0?'・下り':'・上り');$('slp').textContent='グリーン '+sTxt+uTxt;$('slp').hidden=false}else{$('slp').hidden=true}
-  $('go').textContent=s.ph=='done'?(roundTarget&&cur<roundTarget-1?'次のホール':'もう一度'):s.ph=='pull'?'離してショット!':s.ph=='aim'?(swingMode==='pull'?'引っ張って打つ':'ショット'):s.ph=='pow'?'決定':s.ph=='acc'?'ジャスト!':'飛行中…';
+  const cc=clubs[s.club],cLbl=cc.a===0?`パット(${puttScale}y)`:`${cc.n}(${cc.R}y)`;
+  $('go').textContent=s.ph=='done'?(roundTarget&&cur<roundTarget-1?'次のホールへ ▶':'もう一度遊ぶ'):s.ph=='pull'?'離してショット!':s.ph=='aim'?(swingMode==='pull'?`引っ張る • ${cLbl}`:`⛳ ショット • ${cLbl}`):s.ph=='pow'?'パワー決定！':s.ph=='acc'?'ジャスト！':'飛行中…';
   const on=s.ph=='pow'||s.ph=='acc',isPutt=clubs[s.club].a==0;
   $('gauge').hidden=!on;$('gauge').classList.toggle('acc-on',s.ph=='acc');$('gauge').classList.toggle('putt-on',isPutt);
   if(on){
