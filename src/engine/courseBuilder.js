@@ -102,7 +102,7 @@ export class CourseBuilder {
     this.treeMeshes = [];
     this.waterMats = [];
     this.birds = [];
-    this.slopeContext = { gc: course.gc, slope: course.slope };
+    this.slopeContext = null;
   }
 
   build(course, idx, sun, highQuality = true) {
