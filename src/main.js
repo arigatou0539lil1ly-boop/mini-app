@@ -1536,14 +1536,22 @@ addEventListener('keydown', e => {
   }
 });
 
-window.onload = () => {
-  applyGear(0);
-  build(0);
-  charCtrl.build(0);
-  setWeather('sun');
-  init(true);
-  cam.position.set(0, 6, 14);
-  look.set(0, 2, -28);
-  openHome();
-  requestAnimationFrame(loop);
-};
+function startApp() {
+  try {
+    applyGear(0);
+    build(0);
+    charCtrl.build(0);
+    setWeather('sun');
+    init(true);
+    cam.position.set(0, 6, 14);
+    look.set(0, 2, -28);
+    openHome();
+    requestAnimationFrame(loop);
+  } catch (err) {
+    console.error(err);
+    const mb = $('msgBox'), ms = $('msg');
+    if (mb && ms) { mb.hidden = false; ms.textContent = '起動エラー: ' + (err?.message || err); }
+  }
+}
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', startApp);
+else startApp();
